@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Four tally marks struck through by a gold fifth, drawn inside the 66dp adaptive-icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="6" android:strokeLineCap="round"
+        android:pathData="M37,36 L37,72 M47,36 L47,72 M57,36 L57,72 M67,36 L67,72" />
+    <path android:strokeColor="@color/trophy_gold" android:strokeWidth="6" android:strokeLineCap="round"
+        android:pathData="M30,64 L74,44" />
+</vector>
