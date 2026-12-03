@@ -45,10 +45,10 @@ Tools
 Board games, Card games, Productivity
 
 ## Contact email
-<your developer contact email>
+mertfatihsimsek06@gmail.com
 
 ## Privacy policy URL
-<URL where docs/privacy-policy.html is hosted>
+https://wenubey.github.io/tally-privacy/
 
 ## Release notes — 1.0.0
 First release of Tally: keep score for any game, round by round, with targets, undo, rematch and dark mode.
