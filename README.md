@@ -1,5 +1,7 @@
 # Tally — Game Score Keeper
 
+[![CI](https://github.com/wenubey/tally/actions/workflows/ci.yml/badge.svg)](https://github.com/wenubey/tally/actions/workflows/ci.yml)
+
 A fast, friendly score keeper for card and board games, built with Kotlin and Jetpack Compose.
 Offline, no account, no ads, no tracking.
 
