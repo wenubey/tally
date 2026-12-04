@@ -18,6 +18,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class PlayerScoreUi(
     val id: Long,
@@ -79,17 +81,28 @@ class PlayViewModel(
             ?: PlayUiState(isLoading = false, notFound = true)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlayUiState())
 
-    fun onAdjust(playerId: Long, points: Int) {
-        viewModelScope.launch { repository.addPoints(gameId, playerId, points) }
+    // Score writes go through one lock so rapid taps and held-button steps land in the order they were made.
+    private val writes = Mutex()
+
+    private fun write(block: suspend () -> Unit) {
+        viewModelScope.launch { writes.withLock { block() } }
     }
+
+    fun onAdjust(playerId: Long, points: Int) = write { repository.addPoints(gameId, playerId, points) }
+
+    /** One step of a press-and-hold on +/−; every step after the [first] adds to the same entry. */
+    fun onHoldStep(playerId: Long, points: Int, first: Boolean) =
+        write { repository.addPoints(gameId, playerId, points, mergeWithLatest = !first) }
+
+    /** Replaces a player's points in a past or current round (0 clears the cell). */
+    fun onSetRoundPoints(playerId: Long, round: Int, points: Int) =
+        write { repository.setRoundPoints(gameId, playerId, round, points) }
 
     fun onNextRound() {
         viewModelScope.launch { repository.nextRound(gameId) }
     }
 
-    fun onUndo() {
-        viewModelScope.launch { repository.undo(gameId) }
-    }
+    fun onUndo() = write { repository.undo(gameId) }
 
     fun onFinish() {
         viewModelScope.launch {

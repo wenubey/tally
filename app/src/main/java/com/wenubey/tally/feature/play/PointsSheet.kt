@@ -59,18 +59,27 @@ internal object Keypad {
     }
 }
 
+/**
+ * Keypad for a player's points. With [editRound] unset it adds to the current round;
+ * with it set it replaces that round's points, starting from [initialPoints] (saving 0 clears them).
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PointsSheet(
     player: PlayerScoreUi,
     onDismiss: () -> Unit,
     onConfirm: (Int) -> Unit,
+    editRound: Int? = null,
+    initialPoints: Int = 0,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
+    val editing = editRound != null
     // Input-in-progress is UI element state: it lives here until the user confirms.
-    var digits by rememberSaveable { mutableStateOf("") }
-    var negative by rememberSaveable { mutableStateOf(false) }
+    var digits by rememberSaveable(player.id, editRound) {
+        mutableStateOf(if (initialPoints == 0) "" else kotlin.math.abs(initialPoints).toString())
+    }
+    var negative by rememberSaveable(player.id, editRound) { mutableStateOf(initialPoints < 0) }
     val value = Keypad.value(digits, negative)
 
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
@@ -88,7 +97,7 @@ fun PointsSheet(
                 Column(Modifier.weight(1f)) {
                     Text(player.name, style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Total ${player.total}",
+                        if (editing) "Round $editRound" else "Total ${player.total}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -110,7 +119,8 @@ fun PointsSheet(
                     .testTag("KeypadValue"),
             )
 
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            // Quick amounts add straight to the current round, so they only make sense when adding.
+            if (!editing) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 listOf(5, 10, 20, 50).forEach { quick ->
                     SuggestionChip(
                         onClick = {
@@ -158,7 +168,7 @@ fun PointsSheet(
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     onConfirm(value)
                 },
-                enabled = value != 0,
+                enabled = if (editing) value != initialPoints else value != 0,
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
@@ -166,6 +176,8 @@ fun PointsSheet(
             ) {
                 Text(
                     when {
+                        editing && value == 0 -> "Clear round $editRound"
+                        editing -> "Save ${formatSigned(value)}"
                         value > 0 -> "Add $value"
                         value < 0 -> "Subtract ${-value}"
                         else -> "Enter points"

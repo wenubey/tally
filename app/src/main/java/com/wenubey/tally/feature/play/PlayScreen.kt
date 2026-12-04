@@ -101,6 +101,8 @@ fun PlayRoute(
         state = state,
         onBack = onBack,
         onAdjust = viewModel::onAdjust,
+        onHoldStep = viewModel::onHoldStep,
+        onSetRoundPoints = viewModel::onSetRoundPoints,
         onNextRound = viewModel::onNextRound,
         onUndo = viewModel::onUndo,
         onFinish = viewModel::onFinish,
@@ -115,6 +117,8 @@ fun PlayScreen(
     state: PlayUiState,
     onBack: () -> Unit,
     onAdjust: (playerId: Long, points: Int) -> Unit,
+    onHoldStep: (playerId: Long, points: Int, first: Boolean) -> Unit,
+    onSetRoundPoints: (playerId: Long, round: Int, points: Int) -> Unit,
     onNextRound: () -> Unit,
     onUndo: () -> Unit,
     onFinish: () -> Unit,
@@ -126,7 +130,15 @@ fun PlayScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var confirmFinish by rememberSaveable { mutableStateOf(false) }
     var keypadPlayerId by rememberSaveable { mutableStateOf<Long?>(null) }
+    // The round-table cell being edited: player, round, and the points it held when opened.
+    var editPlayerId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var editRound by rememberSaveable { mutableIntStateOf(0) }
+    var editInitial by rememberSaveable { mutableIntStateOf(0) }
     val haptics = LocalHapticFeedback.current
+    // Finishing from the Rounds tab jumps to Results, so the winner and the confetti are actually seen.
+    LaunchedEffect(state.celebrate) {
+        if (state.celebrate) tab = 0
+    }
 
     Scaffold(
         topBar = {
@@ -226,6 +238,11 @@ fun PlayScreen(
                     rounds = state.rounds,
                     currentRound = state.round,
                     isFinished = state.isFinished,
+                    onEditCell = { player, round, points ->
+                        editPlayerId = player.id
+                        editRound = round
+                        editInitial = points
+                    },
                     modifier = Modifier.padding(bottom = padding.calculateBottomPadding()),
                 )
                 state.isFinished -> ResultsView(
@@ -256,6 +273,7 @@ fun PlayScreen(
                         ScoreCard(
                             player = player,
                             onAdjust = { points -> onAdjust(player.id, points) },
+                            onHoldStep = { points, first -> onHoldStep(player.id, points, first) },
                             onOpenKeypad = { keypadPlayerId = player.id },
                         )
                     }
@@ -271,6 +289,19 @@ fun PlayScreen(
             onConfirm = { points ->
                 onAdjust(player.id, points)
                 keypadPlayerId = null
+            },
+        )
+    }
+
+    state.players.firstOrNull { it.id == editPlayerId }?.let { player ->
+        PointsSheet(
+            player = player,
+            editRound = editRound,
+            initialPoints = editInitial,
+            onDismiss = { editPlayerId = null },
+            onConfirm = { points ->
+                onSetRoundPoints(player.id, editRound, points)
+                editPlayerId = null
             },
         )
     }
@@ -424,7 +455,7 @@ private fun PlayScreenPreview() {
                 canUndo = true,
                 targetReachedBy = listOf("Alex"),
             ),
-            onBack = {}, onAdjust = { _, _ -> }, onNextRound = {}, onUndo = {},
+            onBack = {}, onAdjust = { _, _ -> }, onHoldStep = { _, _, _ -> }, onSetRoundPoints = { _, _, _ -> }, onNextRound = {}, onUndo = {},
             onFinish = {}, onDelete = {}, onRematch = {},
         )
     }

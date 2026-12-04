@@ -35,6 +35,15 @@ interface GameDao {
     @Query("DELETE FROM score_entries WHERE id = :entryId")
     suspend fun deleteEntry(entryId: Long)
 
+    @Query("SELECT * FROM score_entries WHERE gameId = :gameId AND playerId = :playerId AND round = :round ORDER BY id")
+    suspend fun entriesFor(gameId: Long, playerId: Long, round: Int): List<ScoreEntryEntity>
+
+    @Query("UPDATE score_entries SET points = :points WHERE id = :entryId")
+    suspend fun setEntryPoints(entryId: Long, points: Int)
+
+    @Query("DELETE FROM score_entries WHERE id IN (:entryIds)")
+    suspend fun deleteEntries(entryIds: List<Long>)
+
     @Query("UPDATE games SET currentRound = :round WHERE id = :gameId")
     suspend fun setCurrentRound(gameId: Long, round: Int)
 

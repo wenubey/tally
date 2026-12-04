@@ -100,9 +100,29 @@ class FakeGameRepository : GameRepository {
     private fun edit(gameId: Long, change: (Game) -> Game) =
         games.update { list -> list.map { if (it.id == gameId) change(it) else it } }
 
-    override suspend fun addPoints(gameId: Long, playerId: Long, points: Int) = edit(gameId) {
-        if (it.isFinished || points == 0) it
-        else it.copy(entries = it.entries + ScoreEntry(nextEntryId++, playerId, it.currentRound, points))
+    override suspend fun addPoints(gameId: Long, playerId: Long, points: Int, mergeWithLatest: Boolean) = edit(gameId) {
+        val latest = it.entries.maxByOrNull { e -> e.id }
+        when {
+            it.isFinished || points == 0 -> it
+            mergeWithLatest && latest != null && latest.playerId == playerId && latest.round == it.currentRound -> {
+                val merged = latest.points + points
+                it.copy(entries = if (merged == 0) it.entries - latest else it.entries.map { e -> if (e == latest) e.copy(points = merged) else e })
+            }
+            else -> it.copy(entries = it.entries + ScoreEntry(nextEntryId++, playerId, it.currentRound, points))
+        }
+    }
+
+    override suspend fun setRoundPoints(gameId: Long, playerId: Long, round: Int, points: Int) = edit(gameId) { game ->
+        if (game.isFinished || round !in 1..game.currentRound) return@edit game
+        val cell = game.entries.filter { it.playerId == playerId && it.round == round }.sortedBy { it.id }
+        val others = game.entries - cell.toSet()
+        game.copy(
+            entries = when {
+                points == 0 -> others
+                cell.isEmpty() -> others + ScoreEntry(nextEntryId++, playerId, round, points)
+                else -> others + cell.first().copy(points = points)
+            }.sortedBy { it.id },
+        )
     }
 
     override suspend fun nextRound(gameId: Long) = edit(gameId) {

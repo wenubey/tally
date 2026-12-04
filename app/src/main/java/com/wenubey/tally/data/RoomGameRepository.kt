@@ -50,11 +50,17 @@ class RoomGameRepository(
         },
     )
 
-    override suspend fun addPoints(gameId: Long, playerId: Long, points: Int) {
+    override suspend fun addPoints(gameId: Long, playerId: Long, points: Int, mergeWithLatest: Boolean) {
         if (points == 0) return
         database.withTransaction {
             val game = dao.getGame(gameId)?.game ?: return@withTransaction
             if (game.finishedAt != null) return@withTransaction
+            val latest = if (mergeWithLatest) dao.latestEntry(gameId) else null
+            if (latest != null && latest.playerId == playerId && latest.round == game.currentRound) {
+                val merged = latest.points + points
+                if (merged == 0) dao.deleteEntry(latest.id) else dao.setEntryPoints(latest.id, merged)
+                return@withTransaction
+            }
             dao.insertEntry(
                 ScoreEntryEntity(
                     gameId = gameId,
@@ -64,6 +70,31 @@ class RoomGameRepository(
                     createdAt = clock.millis(),
                 ),
             )
+        }
+    }
+
+    override suspend fun setRoundPoints(gameId: Long, playerId: Long, round: Int, points: Int) {
+        database.withTransaction {
+            val game = dao.getGame(gameId)?.game ?: return@withTransaction
+            if (game.finishedAt != null || round !in 1..game.currentRound) return@withTransaction
+            val existing = dao.entriesFor(gameId, playerId, round)
+            when {
+                points == 0 -> dao.deleteEntries(existing.map { it.id })
+                existing.isEmpty() -> dao.insertEntry(
+                    ScoreEntryEntity(
+                        gameId = gameId,
+                        playerId = playerId,
+                        round = round,
+                        points = points,
+                        createdAt = clock.millis(),
+                    ),
+                )
+                else -> {
+                    // Collapse the cell into its oldest entry, so the edit doesn't jump to the top of the undo order.
+                    dao.setEntryPoints(existing.first().id, points)
+                    dao.deleteEntries(existing.drop(1).map { it.id })
+                }
+            }
         }
     }
 

@@ -19,8 +19,19 @@ interface GameRepository {
         players: List<NewPlayer>,
     ): Long
 
-    /** Adds [points] (may be negative) to a player in the game's current round. */
-    suspend fun addPoints(gameId: Long, playerId: Long, points: Int)
+    /**
+     * Adds [points] (may be negative) to a player in the game's current round. With [mergeWithLatest],
+     * the points fold into the game's latest entry when it belongs to the same player and round, so a
+     * press-and-hold on +/− becomes a single entry (and a single undo step).
+     */
+    suspend fun addPoints(gameId: Long, playerId: Long, points: Int, mergeWithLatest: Boolean = false)
+
+    /**
+     * Sets a player's points for one round, replacing whatever was recorded there (0 clears it).
+     * Works for any round up to the current one, so mistakes in earlier rounds can be fixed.
+     * Ignored once the game is finished.
+     */
+    suspend fun setRoundPoints(gameId: Long, playerId: Long, round: Int, points: Int)
 
     suspend fun nextRound(gameId: Long)
 

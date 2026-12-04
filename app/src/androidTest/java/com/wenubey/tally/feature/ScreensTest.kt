@@ -1,5 +1,9 @@
 package com.wenubey.tally.feature
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -10,8 +14,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import com.google.common.truth.Truth.assertThat
 import com.wenubey.tally.core.designsystem.TallyTheme
+import com.wenubey.tally.feature.games.AvatarUi
+import com.wenubey.tally.feature.games.GameCardUi
 import com.wenubey.tally.feature.games.GamesScreen
 import com.wenubey.tally.feature.games.GamesUiState
 import com.wenubey.tally.feature.newgame.NewGameScreen
@@ -31,11 +38,18 @@ class ScreensTest {
     private val sam = PlayerScoreUi(2, "Sam", 5, 7, 0, 2, false)
     private val playing = PlayUiState(isLoading = false, name = "Rummy", round = 2, players = listOf(alex, sam), canUndo = true)
 
-    private fun setPlay(state: PlayUiState, onAdjust: (Long, Int) -> Unit = { _, _ -> }, onFinish: () -> Unit = {}) {
+    private fun setPlay(
+        state: PlayUiState,
+        onAdjust: (Long, Int) -> Unit = { _, _ -> },
+        onHoldStep: (Long, Int, Boolean) -> Unit = { _, _, _ -> },
+        onSetRoundPoints: (Long, Int, Int) -> Unit = { _, _, _ -> },
+        onFinish: () -> Unit = {},
+    ) {
         compose.setContent {
             TallyTheme {
                 PlayScreen(
-                    state = state, onBack = {}, onAdjust = onAdjust, onNextRound = {}, onUndo = {},
+                    state = state, onBack = {}, onAdjust = onAdjust, onHoldStep = onHoldStep,
+                    onSetRoundPoints = onSetRoundPoints, onNextRound = {}, onUndo = {},
                     onFinish = onFinish, onDelete = {}, onRematch = {},
                 )
             }
@@ -151,5 +165,107 @@ class ScreensTest {
         compose.onNodeWithContentDescription("Round 1: Alex +10, Sam +7").assertIsDisplayed()
         compose.onNodeWithContentDescription("Round 2: Alex +2, Sam 0").assertIsDisplayed()
         compose.onNodeWithContentDescription("Totals: Alex 12, Sam 7").assertIsDisplayed()
+    }
+
+    @Test
+    fun play_holdingPlus_repeatsWithoutAlsoCountingATap() {
+        val taps = mutableListOf<Int>()
+        val steps = mutableListOf<Pair<Int, Boolean>>()
+        setPlay(
+            playing,
+            onAdjust = { _, points -> taps += points },
+            onHoldStep = { id, points, first -> if (id == 1L) steps += points to first },
+        )
+
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithTag("Plus-Alex").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(2_000)
+        compose.onNodeWithTag("Plus-Alex").performTouchInput { up() }
+        compose.mainClock.advanceTimeBy(500)
+        compose.mainClock.autoAdvance = true
+
+        assertThat(taps).isEmpty()
+        assertThat(steps.size).isGreaterThan(5)
+        assertThat(steps.first()).isEqualTo(1 to true)
+        assertThat(steps.drop(1).all { it == (1 to false) }).isTrue()
+    }
+
+    @Test
+    fun play_shortPressOnMinus_isASingleTap() {
+        val taps = mutableListOf<Int>()
+        val steps = mutableListOf<Int>()
+        setPlay(playing, onAdjust = { _, points -> taps += points }, onHoldStep = { _, points, _ -> steps += points })
+
+        compose.onNodeWithTag("Minus-Sam").performClick()
+
+        assertThat(taps).containsExactly(-1)
+        assertThat(steps).isEmpty()
+    }
+
+    @Test
+    fun play_roundCell_opensKeypadWithItsPointsAndSavesTheNewValue() {
+        val saved = mutableListOf<Triple<Long, Int, Int>>()
+        setPlay(
+            playing.copy(rounds = listOf(RoundRowUi(1, listOf(10, 7)), RoundRowUi(2, listOf(2, 0)))),
+            onSetRoundPoints = { id, round, points -> saved += Triple(id, round, points) },
+        )
+
+        compose.onNodeWithTag("TabRounds").performClick()
+        compose.onNodeWithTag("Cell-1-Sam").performClick()
+        compose.onNodeWithTag("KeypadValue").assertTextEquals("+7")
+        compose.onNodeWithTag("KeypadConfirm").assertIsNotEnabled() // unchanged value
+        compose.onNodeWithTag("Key-⌫").performClick()
+        compose.onNodeWithTag("Key-9").performClick()
+        compose.onNodeWithTag("KeypadConfirm").assertTextEquals("Save +9").performClick()
+
+        assertThat(saved).containsExactly(Triple(2L, 1, 9))
+    }
+
+    @Test
+    fun play_finishedGame_roundCellsAreNotEditable() {
+        setPlay(playing.copy(isFinished = true, rounds = listOf(RoundRowUi(1, listOf(10, 7)))))
+
+        compose.onNodeWithTag("TabRounds").performClick()
+
+        compose.onNodeWithTag("Cell-1-Sam").assertDoesNotExist()
+    }
+
+    @Test
+    fun play_finishingFromRoundsTab_switchesToResults() {
+        var state by mutableStateOf(playing.copy(rounds = listOf(RoundRowUi(1, listOf(12, 7)))))
+        compose.setContent {
+            TallyTheme {
+                PlayScreen(
+                    state = state, onBack = {}, onAdjust = { _, _ -> }, onHoldStep = { _, _, _ -> },
+                    onSetRoundPoints = { _, _, _ -> }, onNextRound = {}, onUndo = {},
+                    onFinish = {}, onDelete = {}, onRematch = {},
+                )
+            }
+        }
+        compose.onNodeWithTag("TabRounds").performClick()
+
+        state = state.copy(isFinished = true, celebrate = true)
+
+        compose.onNodeWithTag("WinnerTitle").assertTextEquals("Alex wins!")
+    }
+
+    @Test
+    fun games_newGameFab_isLabelledForScreenReaders() {
+        var started = false
+        compose.setContent {
+            TallyTheme {
+                GamesScreen(
+                    GamesUiState(
+                        isLoading = false,
+                        inProgress = listOf(GameCardUi(1, "Uno", listOf(AvatarUi("Alex", 0)), "All level", "Round 1", false)),
+                    ),
+                    onNewGame = { started = true }, onOpenGame = {}, onOpenSettings = {},
+                )
+            }
+        }
+
+        compose.onNodeWithContentDescription("New game").assertHasClickAction().performClick()
+
+        assertThat(started).isTrue()
     }
 }

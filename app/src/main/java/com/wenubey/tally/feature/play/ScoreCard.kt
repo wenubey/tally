@@ -25,7 +25,6 @@ import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -49,13 +48,14 @@ import com.wenubey.tally.core.designsystem.RollingNumber
 import com.wenubey.tally.core.designsystem.formatSigned
 
 /**
- * One player's row on the scoreboard: −/+ for single points either side of the total,
- * and a tap on the total opens the keypad for bigger numbers.
+ * One player's row on the scoreboard: −/+ either side of the total (tap for one point, hold to keep
+ * counting), and a tap on the total opens the keypad for bigger numbers.
  */
 @Composable
 fun ScoreCard(
     player: PlayerScoreUi,
     onAdjust: (Int) -> Unit,
+    onHoldStep: (points: Int, first: Boolean) -> Unit,
     onOpenKeypad: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -102,17 +102,19 @@ fun ScoreCard(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            FilledTonalIconButton(
-                onClick = {
+            HoldToRepeatIconButton(
+                icon = Icons.Rounded.Remove,
+                contentDescription = "Subtract 1 from ${player.name}",
+                onTap = {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onAdjust(-1)
                 },
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("Minus-${player.name}"),
-            ) {
-                Icon(Icons.Rounded.Remove, contentDescription = "Subtract 1 from ${player.name}")
-            }
+                onRepeat = { first ->
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                    onHoldStep(-1, first)
+                },
+                modifier = Modifier.testTag("Minus-${player.name}"),
+            )
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
@@ -129,17 +131,19 @@ fun ScoreCard(
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                 )
             }
-            FilledTonalIconButton(
-                onClick = {
+            HoldToRepeatIconButton(
+                icon = Icons.Rounded.Add,
+                contentDescription = "Add 1 to ${player.name}",
+                onTap = {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onAdjust(1)
                 },
-                modifier = Modifier
-                    .size(48.dp)
-                    .testTag("Plus-${player.name}"),
-            ) {
-                Icon(Icons.Rounded.Add, contentDescription = "Add 1 to ${player.name}")
-            }
+                onRepeat = { first ->
+                    haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                    onHoldStep(1, first)
+                },
+                modifier = Modifier.testTag("Plus-${player.name}"),
+            )
         }
     }
 }

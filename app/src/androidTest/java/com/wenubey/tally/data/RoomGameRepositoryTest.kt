@@ -144,4 +144,63 @@ class RoomGameRepositoryTest {
 
         assertThat(repository.observeGames().first().map { it.id }).containsExactly(second, first).inOrder()
     }
+
+    @Test
+    fun addPoints_mergeWithLatest_foldsIntoTheSamePlayersLatestEntry() = runTest {
+        val id = create()
+        val (alex, sam) = load(id).players.map { it.id }
+        repository.addPoints(id, alex, 1)
+        repository.addPoints(id, alex, 1) // separate tap
+        repository.addPoints(id, alex, 1, mergeWithLatest = true)
+        repository.addPoints(id, alex, 1, mergeWithLatest = true)
+        repository.addPoints(id, sam, 1, mergeWithLatest = true) // other player → new entry
+
+        assertThat(load(id).entries.map { it.playerId to it.points })
+            .containsExactly(alex to 1, alex to 3, sam to 1).inOrder()
+    }
+
+    @Test
+    fun addPoints_mergeBackToZero_removesTheEntry() = runTest {
+        val id = create()
+        val alex = load(id).players.first().id
+        repository.addPoints(id, alex, 2)
+        repository.addPoints(id, alex, -1, mergeWithLatest = true)
+        repository.addPoints(id, alex, -1, mergeWithLatest = true)
+
+        assertThat(load(id).entries).isEmpty()
+    }
+
+    @Test
+    fun setRoundPoints_replacesClearsAndFillsCellsInPastRounds() = runTest {
+        val id = create()
+        val (alex, sam) = load(id).players.map { it.id }
+        repository.addPoints(id, alex, 10)
+        repository.addPoints(id, alex, 5)
+        repository.nextRound(id)
+        repository.addPoints(id, sam, 8)
+
+        repository.setRoundPoints(id, alex, round = 1, points = 4)   // two entries collapse into one
+        repository.setRoundPoints(id, sam, round = 1, points = -3)   // empty cell gets a value
+        repository.setRoundPoints(id, sam, round = 2, points = 0)    // clears the current round's cell
+
+        val game = load(id)
+        assertThat(game.entries.map { Triple(it.playerId, it.round, it.points) })
+            .containsExactly(Triple(alex, 1, 4), Triple(sam, 1, -3))
+        assertThat(game.totals()).containsAtLeast(alex, 4, sam, -3)
+        assertThat(game.currentRound).isEqualTo(2)
+    }
+
+    @Test
+    fun setRoundPoints_ignoresFutureRoundsAndFinishedGames() = runTest {
+        val id = create()
+        val alex = load(id).players.first().id
+
+        repository.setRoundPoints(id, alex, round = 2, points = 5) // round 2 hasn't started
+        assertThat(load(id).entries).isEmpty()
+
+        repository.addPoints(id, alex, 1)
+        repository.finishGame(id)
+        repository.setRoundPoints(id, alex, round = 1, points = 50)
+        assertThat(load(id).entries.single().points).isEqualTo(1)
+    }
 }

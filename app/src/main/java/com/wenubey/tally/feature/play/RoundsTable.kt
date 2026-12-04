@@ -1,6 +1,7 @@
 package com.wenubey.tally.feature.play
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
@@ -42,7 +44,7 @@ private val MinPlayerColumnWidth = 68.dp
 
 /**
  * Round-by-round history. Columns stretch to fill the screen and only scroll sideways
- * when there are too many players to fit.
+ * when there are too many players to fit. While the game runs, tapping a cell edits it.
  */
 @Composable
 fun RoundsTable(
@@ -50,6 +52,7 @@ fun RoundsTable(
     rounds: List<RoundRowUi>,
     currentRound: Int,
     isFinished: Boolean,
+    onEditCell: (player: PlayerScoreUi, round: Int, points: Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier.fillMaxSize()) {
@@ -64,6 +67,14 @@ fun RoundsTable(
                 .padding(horizontal = 16.dp),
         ) {
             Column(Modifier.width(tableWidth)) {
+                if (!isFinished) {
+                    Text(
+                        "Tap a score to change it",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 12.dp),
+                    )
+                }
                 HeaderRow(players, columnWidth)
                 HorizontalDivider()
                 LazyColumn(
@@ -77,7 +88,8 @@ fun RoundsTable(
                             row = row,
                             columnWidth = columnWidth,
                             highlighted = !isFinished && row.round == currentRound,
-                            playerNames = players.map { it.name },
+                            players = players,
+                            onEditCell = if (isFinished) null else onEditCell,
                         )
                     }
                 }
@@ -116,9 +128,15 @@ private fun HeaderRow(players: List<PlayerScoreUi>, columnWidth: Dp) {
 }
 
 @Composable
-private fun RoundRow(row: RoundRowUi, columnWidth: Dp, highlighted: Boolean, playerNames: List<String>) {
+private fun RoundRow(
+    row: RoundRowUi,
+    columnWidth: Dp,
+    highlighted: Boolean,
+    players: List<PlayerScoreUi>,
+    onEditCell: ((PlayerScoreUi, Int, Int) -> Unit)?,
+) {
     val description = "Round ${row.round}: " +
-        playerNames.zip(row.points).joinToString(", ") { (name, points) -> "$name ${formatSigned(points)}" }
+        players.zip(row.points).joinToString(", ") { (player, points) -> "${player.name} ${formatSigned(points)}" }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -138,17 +156,31 @@ private fun RoundRow(row: RoundRowUi, columnWidth: Dp, highlighted: Boolean, pla
                 .width(RoundColumnWidth)
                 .padding(start = 12.dp),
         )
-        row.points.forEach { points ->
-            Cell(
-                text = if (points == 0) "–" else formatSigned(points),
-                width = columnWidth,
-                style = MaterialTheme.typography.bodyLarge,
-                color = when {
-                    points < 0 -> MaterialTheme.colorScheme.error
-                    points == 0 -> MaterialTheme.colorScheme.outline
-                    else -> MaterialTheme.colorScheme.onSurface
-                },
-            )
+        players.zip(row.points).forEach { (player, points) ->
+            val editable = onEditCell?.let { edit ->
+                Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClickLabel = "Edit ${player.name}'s round ${row.round}") { edit(player, row.round, points) }
+                    .testTag("Cell-${row.round}-${player.name}")
+            } ?: Modifier
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .width(columnWidth)
+                    .height(44.dp)
+                    .then(editable),
+            ) {
+                Cell(
+                    text = if (points == 0) "–" else formatSigned(points),
+                    width = columnWidth,
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = when {
+                        points < 0 -> MaterialTheme.colorScheme.error
+                        points == 0 -> MaterialTheme.colorScheme.outline
+                        else -> MaterialTheme.colorScheme.onSurface
+                    },
+                )
+            }
         }
     }
 }
