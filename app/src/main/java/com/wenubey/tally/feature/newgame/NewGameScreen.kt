@@ -317,7 +317,7 @@ private fun PlayerRow(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val focusRequester = remember { FocusRequester() }
+    val focusRequester = FocusRequester() // drill: deliberately not remembered
     LaunchedEffect(requestFocus) {
         if (requestFocus) focusRequester.requestFocus()
     }
