@@ -14,9 +14,13 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import kotlin.math.cos
 import kotlin.math.sin
 import kotlin.random.Random
+
+/** Moment of the burst used as the still frame: most pieces are in, spread over the top half. */
+private const val STILL_FRAME_NANOS = 1_200_000_000L
 
 private class Piece(
     val startX: Float, // fraction of width
@@ -31,8 +35,9 @@ private class Piece(
 )
 
 /**
- * A short burst of falling confetti, drawn on a single Canvas. Plays once for [durationSeconds];
- * renders nothing when the system has animations turned off.
+ * A short burst of falling confetti, drawn on a single Canvas. Plays once for [durationSeconds].
+ * When the system has animations turned off it shows the burst as a still frame for the same time
+ * instead, so the win is still celebrated without anything moving.
  */
 @Composable
 fun ConfettiBurst(
@@ -41,7 +46,7 @@ fun ConfettiBurst(
     pieceCount: Int = 140,
     durationSeconds: Float = 3.5f,
 ) {
-    if (LocalReducedMotion.current) return
+    val reducedMotion = LocalReducedMotion.current
     val pieces = remember(colors) {
         val random = Random(42)
         List(pieceCount) {
@@ -60,8 +65,14 @@ fun ConfettiBurst(
     }
     var elapsedNanos by remember { mutableLongStateOf(0L) }
     LaunchedEffect(Unit) {
-        val start = withFrameNanos { it }
         val end = (durationSeconds * 1_000_000_000L).toLong()
+        if (reducedMotion) {
+            elapsedNanos = STILL_FRAME_NANOS
+            delay((durationSeconds * 1000).toLong())
+            elapsedNanos = end
+            return@LaunchedEffect
+        }
+        val start = withFrameNanos { it }
         while (elapsedNanos < end) {
             withFrameNanos { now -> elapsedNanos = now - start }
         }
@@ -69,7 +80,7 @@ fun ConfettiBurst(
     Canvas(modifier) {
         val t = elapsedNanos / 1_000_000_000f
         if (t >= durationSeconds) return@Canvas
-        // Fade everything out over the last half second.
+        // Fade everything out over the last half second (the still frame never reaches it).
         val fade = ((durationSeconds - t) / 0.5f).coerceIn(0f, 1f)
         pieces.forEach { p ->
             val life = t - p.delay

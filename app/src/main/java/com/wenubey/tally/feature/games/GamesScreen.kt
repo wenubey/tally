@@ -101,7 +101,8 @@ fun GamesScreen(
                 ExtendedFloatingActionButton(
                     onClick = onNewGame,
                     expanded = fabExpanded,
-                    icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
+                    // The expandable FAB hides its text from accessibility; the icon carries the label.
+                    icon = { Icon(Icons.Rounded.Add, contentDescription = "New game") },
                     text = { Text("New game") },
                     modifier = Modifier.testTag("NewGameFab"),
                 )
