@@ -26,8 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.PersonAdd
 import androidx.compose.material.icons.rounded.RemoveCircleOutline
-import androidx.compose.material.icons.rounded.TrendingDown
-import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.TrendingDown
+import androidx.compose.material.icons.automirrored.rounded.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -216,7 +216,7 @@ fun NewGameScreen(
                             shape = SegmentedButtonDefaults.itemShape(index, WinCondition.entries.size),
                             icon = {
                                 Icon(
-                                    if (condition == WinCondition.HIGHEST) Icons.Rounded.TrendingUp else Icons.Rounded.TrendingDown,
+                                    if (condition == WinCondition.HIGHEST) Icons.AutoMirrored.Rounded.TrendingUp else Icons.AutoMirrored.Rounded.TrendingDown,
                                     contentDescription = null,
                                     modifier = Modifier.size(18.dp),
                                 )
