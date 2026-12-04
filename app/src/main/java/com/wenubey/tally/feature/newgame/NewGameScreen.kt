@@ -47,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -111,12 +112,10 @@ fun NewGameScreen(
     onStart: () -> Unit,
 ) {
     // Focus the name field of a player the user just added, so they can type straight away.
-    val focusRequesters = remember { mutableMapOf<Int, FocusRequester>() }
+    var focusKey by remember { mutableStateOf<Int?>(null) }
     var lastPlayerCount by remember { mutableIntStateOf(state.players.size) }
     LaunchedEffect(state.players.size) {
-        if (state.players.size > lastPlayerCount) {
-            focusRequesters[state.players.last().key]?.requestFocus()
-        }
+        if (state.players.size > lastPlayerCount) focusKey = state.players.last().key
         lastPlayerCount = state.players.size
     }
 
@@ -181,12 +180,11 @@ fun NewGameScreen(
             }
             items(state.players, key = { it.key }) { player ->
                 val index = state.players.indexOf(player)
-                val requester = focusRequesters.getOrPut(player.key) { FocusRequester() }
                 PlayerRow(
                     player = player,
                     position = index + 1,
                     canRemove = state.canRemovePlayer,
-                    focusRequester = requester,
+                    requestFocus = player.key == focusKey,
                     onNameChange = { onPlayerNameChange(player.key, it) },
                     onCycleColor = { onCyclePlayerColor(player.key) },
                     onRemove = { onRemovePlayer(player.key) },
@@ -313,12 +311,16 @@ private fun PlayerRow(
     player: PlayerDraft,
     position: Int,
     canRemove: Boolean,
-    focusRequester: FocusRequester,
+    requestFocus: Boolean,
     onNameChange: (String) -> Unit,
     onCycleColor: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val focusRequester = remember { FocusRequester() }
+    LaunchedEffect(requestFocus) {
+        if (requestFocus) focusRequester.requestFocus()
+    }
     val placeholder = "Player $position"
     val colorName = PlayerColors.of(player.colorIndex).name
     Row(verticalAlignment = Alignment.CenterVertically, modifier = modifier.fillMaxWidth()) {
