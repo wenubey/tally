@@ -77,6 +77,17 @@ keyPassword=…
 
 then run `./gradlew bundleRelease`. Without that file the release build is produced unsigned.
 
+## Claude Code tooling
+
+The repo ships its own [Claude Code](https://claude.com/claude-code) skills and agents in [`.claude/`](.claude):
+
+| | Name | What it does |
+|---|---|---|
+| Skill | [`android-release`](.claude/skills/android-release/SKILL.md) | Checks main is green, proposes the next version and player-facing notes, tags after confirmation, watches the Play upload |
+| Skill | [`play-store-assets`](.claude/skills/play-store-assets/SKILL.md) | Seeds demo data on an emulator, captures every screen in demo mode and frames captioned store screenshots |
+| Agent | [`ci-doctor`](.claude/agents/ci-doctor.md) | Finds the root cause of a failed CI or release run, with log evidence and the smallest fix |
+| Agent | [`play-policy-check`](.claude/agents/play-policy-check.md) | Audits target API, permissions, Data safety consistency, listing limits and graphics before a release |
+
 ## Privacy
 
 Tally stores everything on the device and never connects to the internet.
