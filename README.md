@@ -1,0 +1,73 @@
+# Tally — Game Score Keeper
+
+A fast, friendly score keeper for card and board games, built with Kotlin and Jetpack Compose.
+Offline, no account, no ads, no tracking.
+
+<p>
+  <img src="play-store/screenshots/2_scoreboard.png" width="200" alt="Scoreboard">
+  <img src="play-store/screenshots/3_keypad.png" width="200" alt="Points keypad">
+  <img src="play-store/screenshots/4_rounds.png" width="200" alt="Rounds table">
+  <img src="play-store/screenshots/5_results.png" width="200" alt="Results">
+</p>
+
+## Features
+
+- 2–8 players, each with their own colour; highest-wins or lowest-wins scoring
+- Optional target score that offers to end the game when someone reaches it
+- Tap −/+ for single points, **hold to keep counting** (one undo step per hold)
+- Keypad with quick +5/+10/+20/+50 and negative points
+- Round-by-round table; **tap any past round to correct it**
+- Undo for every action, including moving to the next round
+- Final standings with a celebration, then rematch with the same players in one tap
+- Light/dark theme, keep-screen-on while playing, respects "remove animations"
+
+## Tech
+
+| Area | Choice |
+|---|---|
+| UI | Jetpack Compose, Material 3, type-safe Navigation Compose |
+| Architecture | MVVM with unidirectional data flow; one immutable `UiState` per screen via `StateFlow` |
+| Data | Room (games, players, score entries), DataStore (settings) |
+| DI | Koin |
+| Async | Coroutines + Flow; score writes serialised through a `Mutex` so rapid taps land in order |
+| Release | R8 minification + resource shrinking, Play App Signing |
+
+```
+app/src/main/java/com/wenubey/tally
+├── core/designsystem   theme, colours, Nunito type, player palette, confetti, shared components
+├── data                Room entities/DAO/repository, DataStore settings
+├── domain              Game model, standings (ranking, ties, targets, round rows)
+├── feature             games list · new game · play (scoreboard, keypad, rounds, results) · settings
+├── navigation          type-safe routes
+└── di                  Koin modules
+```
+
+## Tests
+
+```bash
+./gradlew testDebugUnitTest          # domain logic and view models (JUnit, Truth, Turbine)
+./gradlew connectedDebugAndroidTest  # Room repository and Compose UI tests on a device/emulator
+```
+
+## Building a release
+
+The upload key is never committed. Create `keystore.properties` in the project root:
+
+```properties
+storeFile=/absolute/path/to/upload.jks
+storePassword=…
+keyAlias=upload
+keyPassword=…
+```
+
+then run `./gradlew bundleRelease`. Without that file the release build is produced unsigned.
+
+## Privacy
+
+Tally stores everything on the device and never connects to the internet.
+[Privacy policy](https://wenubey.github.io/tally-privacy/).
+
+## Credits
+
+Nunito font © The Nunito Project Authors, licensed under the
+[SIL Open Font License 1.1](third_party/nunito/OFL.txt).

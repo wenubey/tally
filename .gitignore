@@ -15,7 +15,9 @@ keystore.properties
 *.jks
 *.keystore
 
-# Claude / agent tooling (local-only)
-.claude/
+# Claude Code: skills and agents are part of the repo; personal settings are not
+.claude/*
+!.claude/skills/
+!.claude/agents/
+.claude/settings.local.json
 .agents/
-CLAUDE.md
