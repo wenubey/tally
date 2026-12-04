@@ -1,4 +1,5 @@
 import com.android.build.api.dsl.ManagedVirtualDevice
+import com.github.triplet.gradle.androidpublisher.ReleaseStatus
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
@@ -9,6 +10,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.androidx.room)
+    alias(libs.plugins.play.publisher)
 }
 
 // The upload key lives outside the repo; keystore.properties (gitignored) points at it.
@@ -16,6 +18,18 @@ plugins {
 val keystorePropertiesFile = rootProject.file("keystore.properties")
 val keystoreProperties = Properties().apply {
     if (keystorePropertiesFile.exists()) keystorePropertiesFile.inputStream().use(::load)
+}
+
+// Release versions come from the git tag: CI passes -PversionName=1.2.3 for tag v1.2.3.
+// versionCode is derived from it (1.2.3 → 10203), so every tag gets a unique, increasing code.
+val appVersionName: String = providers.gradleProperty("versionName").orNull ?: "1.0.0"
+val appVersionCode: Int = appVersionName.let { name ->
+    val parts = requireNotNull(Regex("""(\d+)\.(\d+)\.(\d+)""").matchEntire(name)) {
+        "versionName must look like 1.2.3, was '$name'"
+    }.destructured.toList().map(String::toInt)
+    val (major, minor, patch) = parts
+    require(minor < 100 && patch < 100) { "minor and patch must be below 100, was '$name'" }
+    major * 10_000 + minor * 100 + patch
 }
 
 kotlin {
@@ -32,8 +46,8 @@ android {
         applicationId = "com.wenubey.tally"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -120,4 +134,12 @@ dependencies {
     androidTestImplementation(libs.kotlinx.coroutines.test)
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)
+}
+
+// Gradle Play Publisher. Credentials come from the ANDROID_PUBLISHER_CREDENTIALS environment
+// variable (a GitHub secret on CI), so no key file is ever referenced from the build.
+play {
+    track.set("internal")
+    defaultToAppBundles.set(true)
+    releaseStatus.set(ReleaseStatus.COMPLETED)
 }

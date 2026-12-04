@@ -6,10 +6,10 @@ A fast, friendly score keeper for card and board games, built with Kotlin and Je
 Offline, no account, no ads, no tracking.
 
 <p>
-  <img src="play-store/screenshots/2_scoreboard.png" width="200" alt="Scoreboard">
-  <img src="play-store/screenshots/3_keypad.png" width="200" alt="Points keypad">
-  <img src="play-store/screenshots/4_rounds.png" width="200" alt="Rounds table">
-  <img src="play-store/screenshots/5_results.png" width="200" alt="Results">
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/2.png" width="200" alt="Scoreboard">
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/3.png" width="200" alt="Points keypad">
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/4.png" width="200" alt="Rounds table">
+  <img src="app/src/main/play/listings/en-US/graphics/phone-screenshots/5.png" width="200" alt="Results">
 </p>
 
 ## Features
@@ -51,7 +51,20 @@ app/src/main/java/com/wenubey/tally
 ./gradlew connectedDebugAndroidTest  # Room repository and Compose UI tests on a device/emulator
 ```
 
-## Building a release
+## Releasing
+
+Store listing, graphics and release notes live in [`app/src/main/play`](app/src/main/play)
+([Gradle Play Publisher](https://github.com/Triple-T/gradle-play-publisher)).
+
+```bash
+git tag -a v1.2.3 -m "What changed for players" && git push origin v1.2.3
+```
+
+[`release.yml`](.github/workflows/release.yml) then runs the unit tests, builds a signed bundle
+(versionName `1.2.3`, versionCode `10203`), uploads it to Play's internal track and creates a
+GitHub release. Promotion to production waits for approval in the `production` environment.
+
+### Building a release locally
 
 The upload key is never committed. Create `keystore.properties` in the project root:
 

@@ -1,0 +1,1 @@
+Keep score for card and board games. Rounds, targets and a winner, offline.

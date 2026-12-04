@@ -1,12 +1,3 @@
-# Tally — Google Play listing (English, United States)
-
-## App name (max 30)
-Tally: Game Score Keeper
-
-## Short description (max 80)
-Keep score for card and board games. Rounds, targets and a winner, offline.
-
-## Full description (max 4000)
 Tally is a fast, friendly score keeper for game night. Rummy, Uno, Scrabble, darts, Yahtzee or a game you made up: if it has points, Tally keeps count so you can keep playing.
 
 TAP TO SCORE
@@ -37,18 +28,3 @@ MADE FOR THE TABLE
 
 PRIVATE BY DESIGN
 No account, no ads, no tracking. Tally never connects to the internet. Your games stay on your phone.
-
-## Category
-Tools
-
-## Tags (pick in Play Console)
-Board games, Card games, Productivity
-
-## Contact email
-mertfatihsimsek06@gmail.com
-
-## Privacy policy URL
-https://wenubey.github.io/tally-privacy/
-
-## Release notes — 1.0.0
-First release of Tally: keep score for any game, round by round, with targets, undo, rematch and dark mode.
