@@ -17,9 +17,9 @@ keystore.properties
 # Google service-account keys (e.g. tally-ci-1a2b3c.json) must never land in the repo root
 /*.json
 
-# Claude Code: skills and agents are part of the repo; personal settings are not
+# Claude Code: project settings for the shared Android tooling are part of the repo; personal settings are not
 .claude/*
-!.claude/skills/
-!.claude/agents/
+!.claude/android-tooling.json
+!.claude/store-assets/
 .claude/settings.local.json
 .agents/

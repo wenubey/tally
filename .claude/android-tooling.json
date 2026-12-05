@@ -1,0 +1,29 @@
+{
+  "$comment": "Settings for the Android Claude Code tooling (https://github.com/wenubey/claude-android-skills).",
+  "module": "app",
+  "applicationId": "com.wenubey.tally",
+  "ci": {
+    "workflow": "ci.yml",
+    "artifacts": ["checks-reports", "ui-test-reports"]
+  },
+  "release": {
+    "workflow": "release.yml",
+    "uploadJob": "Build and upload to internal testing",
+    "productionJob": "Promote to production",
+    "environment": "production",
+    "track": "internal",
+    "tagPrefix": "v",
+    "versionCodeFormula": "major*10000 + minor*100 + patch",
+    "secrets": ["PLAY_SERVICE_ACCOUNT_JSON", "UPLOAD_KEYSTORE_BASE64", "UPLOAD_STORE_PASSWORD", "UPLOAD_KEY_PASSWORD"]
+  },
+  "play": {
+    "listingDir": "app/src/main/play",
+    "defaultLanguage": "en-US",
+    "privacyPolicyUrl": "https://wenubey.github.io/tally-privacy/"
+  },
+  "storeAssets": {
+    "seedScript": ".claude/store-assets/seed.py",
+    "captureScript": ".claude/store-assets/capture.sh",
+    "captions": ".claude/store-assets/captions.json"
+  }
+}

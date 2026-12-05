@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Replace the games in a debug build of Tally on the connected emulator with realistic demo data.
+"""Tally store-screenshot seed (used by the wnb-play-store-assets skill): replace a debug build's games
+on the connected emulator with realistic demo data.
 
 Needs a *debug* build installed and opened once (so Room has created the database) — `run-as` only
 works for debuggable apps. Respects ANDROID_SERIAL. The phone's real data is never touched: this is

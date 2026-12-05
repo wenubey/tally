@@ -79,14 +79,14 @@ then run `./gradlew bundleRelease`. Without that file the release build is produ
 
 ## Claude Code tooling
 
-The repo ships its own [Claude Code](https://claude.com/claude-code) skills and agents in [`.claude/`](.claude):
+Releases, store screenshots, CI diagnosis and Play policy checks run on reusable Claude Code tools
+from [claude-android-skills](https://github.com/wenubey/claude-android-skills) — skills
+(`wnb-android-cicd-setup`, `wnb-android-release`, `wnb-play-store-assets`) and agents
+(`wnb-ci-doctor`, `wnb-play-policy-check`) that work in any Android repo. This project only provides
+its settings:
 
-| | Name | What it does |
-|---|---|---|
-| Skill | [`android-release`](.claude/skills/android-release/SKILL.md) | Checks main is green, proposes the next version and player-facing notes, tags after confirmation, watches the Play upload |
-| Skill | [`play-store-assets`](.claude/skills/play-store-assets/SKILL.md) | Seeds demo data on an emulator, captures every screen in demo mode and frames captioned store screenshots |
-| Agent | [`ci-doctor`](.claude/agents/ci-doctor.md) | Finds the root cause of a failed CI or release run, with log evidence and the smallest fix |
-| Agent | [`play-policy-check`](.claude/agents/play-policy-check.md) | Audits target API, permissions, Data safety consistency, listing limits and graphics before a release |
+- [`.claude/android-tooling.json`](.claude/android-tooling.json) — module, workflows, release jobs, secrets, listing paths
+- [`.claude/store-assets/`](.claude/store-assets) — demo-data seed, the screens to capture, and screenshot captions
 
 ## Privacy
 
